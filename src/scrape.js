@@ -1,20 +1,31 @@
-import { CheerioCrawler } from "crawlee";
+import { CheerioCrawler, RequestList } from "crawlee";
 import { Readability } from "@mozilla/readability";
 import { JSDOM } from "jsdom";
 import TurndownService from "turndown";
 
 export async function scrapePage({
-  url,
+  urls,
   includeHtml,
   includeText,
   includeMarkdown,
   maxTextLength,
 }) {
-  let output;
+  const outputs = new Array(urls.length);
+
+  const requestList = await RequestList.open(
+    null,
+    urls.map((url, index) => ({
+      url,
+      userData: { index },
+    }))
+  );
 
   const crawler = new CheerioCrawler({
-    maxRequestsPerCrawl: 1,
+    requestList,
+    maxRequestsPerCrawl: urls.length,
     requestHandlerTimeoutSecs: 30,
+    maxConcurrency: 10,
+    maxRequestsPerMinute: 1200,
     async requestHandler({ request, $, response }) {
       const title = $("title").first().text().trim();
       const headings = $("h1, h2, h3")
@@ -49,7 +60,7 @@ export async function scrapePage({
         .map((index, element) => ({ ...element.attribs }))
         .get();
 
-      output = {
+      const result = {
         url: request.loadedUrl ?? request.url,
         statusCode: response?.statusCode,
         title,
@@ -59,26 +70,16 @@ export async function scrapePage({
         markdown: includeMarkdown ? markdown : undefined,
         html: includeHtml ? html : undefined,
       };
+
+      outputs[request.userData.index] = result;
+    },
+    failedRequestHandler({ request }) {
+      console.warn("[scrape] failed to download", request.url);
+      outputs[request.userData.index] = [];
     },
   });
 
-  await crawler.run([url]);
+  await crawler.run();
 
-  if (!output) {
-    throw new Error("No content scraped");
-  }
-
-  if (!includeHtml) {
-    delete output.html;
-  }
-
-  if (!includeText) {
-    delete output.text;
-  }
-
-  if (!includeMarkdown) {
-    delete output.markdown;
-  }
-
-  return output;
+  return outputs.map((item) => item ?? []);
 }

@@ -28,7 +28,7 @@ docker compose up --build
 ```bash
 curl -X POST http://localhost:3000/scrape \
   -H "Content-Type: application/json" \
-  -d '{"url":"https://www.connect-wit.ru/it-trendy-gornodobyvayushhej-industrii.html","includeText":true,"includeMarkdown":true,"includeHtml":false}'
+  -d '{"urls":["https://www.connect-wit.ru/it-trendy-gornodobyvayushhej-industrii.html"],"includeText":true,"includeMarkdown":true,"includeHtml":false}'
 ```
 
 ## API
@@ -39,7 +39,7 @@ curl -X POST http://localhost:3000/scrape \
 
 ```json
 {
-  "url": "https://example.com",
+  "urls": ["https://example.com"],
   "includeHtml": false,
   "includeText": true,
   "includeMarkdown": false,
@@ -51,14 +51,16 @@ curl -X POST http://localhost:3000/scrape \
 
 ```json
 {
-  "data": {
-    "url": "https://example.com",
-    "statusCode": 200,
-    "title": "Example Domain",
-    "headings": ["Example Domain"],
-    "text": "Example Domain ...",
-    "markdown": "# Example Domain\n..."
-  }
+  "data": [
+    {
+      "url": "https://example.com",
+      "statusCode": 200,
+      "title": "Example Domain",
+      "headings": ["Example Domain"],
+      "text": "Example Domain ...",
+      "markdown": "# Example Domain\n..."
+    }
+  ]
 }
 ```
 

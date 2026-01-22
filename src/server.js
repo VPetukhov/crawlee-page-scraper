@@ -13,7 +13,7 @@ app.get("/health", (req, res) => {
 
 app.post("/scrape", async (req, res) => {
   const {
-    url,
+    urls,
     includeHtml = false,
     includeText = true,
     includeMarkdown = true,
@@ -21,34 +21,40 @@ app.post("/scrape", async (req, res) => {
   } = req.body ?? {};
 
   console.log("[scrape] request", {
-    url,
+    urlCount: Array.isArray(urls) ? urls.length : 0,
     includeHtml,
     includeText,
     includeMarkdown,
     maxTextLength,
   });
 
-  if (!isValidUrl(url)) {
+  if (!Array.isArray(urls) || urls.length === 0) {
     return res.status(422).json({
-      error: "Invalid url. Provide a valid http/https URL in the 'url' field.",
+      error: "Invalid urls. Provide a non-empty array of http/https URLs in the 'urls' field.",
+    });
+  }
+
+  const invalidUrls = urls.filter((value) => !isValidUrl(value));
+  if (invalidUrls.length > 0) {
+    return res.status(422).json({
+      error: "One or more URLs are invalid. Provide only valid http/https URLs.",
+      invalidUrls,
     });
   }
 
   try {
     console.log("[scrape] starting");
     const result = await scrapePage({
-      url,
+      urls,
       includeHtml,
       includeText,
       includeMarkdown,
       maxTextLength: clampNumber(maxTextLength, 200, 20000),
     });
     console.log("[scrape] success", {
-      statusCode: result.statusCode,
-      title: result.title,
-      textLength: result.text?.length,
-      markdownLength: result.markdown?.length,
-      metaCount: result.meta?.length,
+      resultCount: result.length,
+      textLengths: result.map((item) => item.text?.length ?? 0),
+      markdownLengths: result.map((item) => item.markdown?.length ?? 0),
     });
     return res.json({ data: result });
   } catch (error) {
